@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: b2-trello-bot-cloud
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
