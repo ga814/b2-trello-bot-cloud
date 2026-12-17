@@ -532,6 +532,135 @@ app.get('/qr', (req, res) => {
     res.send(html);
 });
 
+const LIST_APROVACOES_ID = '6b23f261082fc1d8f294888';   // 💰 Aprovações Comerciais | Elizangela
+const LABEL_PENDENTE_ID = '6b1aa55123176ff19afa6f11';    // Pendente de aprovação
+const LABEL_FEITO_ID = '6aa9757b962be6348d0c4769';       // FEITO
+const GROUP_APROVACOES_JID = '120363415811798240@g.us';  // Aprovações Comerciais | Elizangela – B2
+const ZAP_LIST_IDS = [
+    '6b23ed818f7b3b3188800c6b',
+    '6b23ed7d67fa781d55181bf4',
+    '6b23ed8f2d644f76effc6563'
+];
+
+app.get('/aprovacoes', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'aprovacoes.html'));
+});
+
+app.get('/aprovacoes-manifest.json', (req, res) => {
+    res.json({
+        name: 'Aprovações Comerciais B2',
+        short_name: 'Aprovações B2',
+        start_url: '/aprovacoes',
+        display: 'standalone',
+        background_color: '#0b1120',
+        theme_color: '#0f172a'
+    });
+});
+
+app.get('/api/aprovacoes/init', async (req, res) => {
+    const trelloConfigured = !!(TRELLO_KEY && TRELLO_TOKEN);
+    const recentClients = [];
+    const history = [];
+
+    if (trelloConfigured) {
+        for (const listId of ZAP_LIST_IDS) {
+            try {
+                const r = await axios.get(
+                    `https://api.trello.com/1/lists/${listId}/cards?fields=name&key=${TRELLO_KEY}&token=${TRELLO_TOKEN}`,
+                    { timeout: 5000 }
+                );
+                for (const c of (r.data || []).slice(0, 6)) {
+                    const cleanName = (c.name || '').split('—')[0].split('|')[0].replace(/^[🔴🔁⏳📋📞]\s*/, '').trim();
+                    if (cleanName && !recentClients.includes(cleanName)) recentClients.push(cleanName);
+                }
+            } catch (e) {}
+        }
+
+        try {
+            const hRes = await axios.get(
+                `https://api.trello.com/1/lists/${LIST_APROVACOES_ID}/cards?fields=name,shortUrl,idLabels,dateLastActivity&key=${TRELLO_KEY}&token=${TRELLO_TOKEN}`,
+                { timeout: 6000 }
+            );
+            for (const c of (hRes.data || []).slice(0, 15)) {
+                const labels = c.idLabels || [];
+                const status = labels.includes(LABEL_FEITO_ID) ? 'APROVADO' : 'PENDENTE';
+                history.push({
+                    id: c.id,
+                    name: c.name,
+                    cardUrl: c.shortUrl,
+                    status,
+                    dateText: c.dateLastActivity ? new Date(c.dateLastActivity).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''
+                });
+            }
+        } catch (e) {}
+    }
+
+    res.json({
+        trelloConfigured,
+        whatsappConnected: !!currentSock && waStatus === 'connected',
+        groupName: 'Aprovações Comerciais | Elizangela – B2',
+        recentClients: recentClients.slice(0, 10),
+        history
+    });
+});
+
+app.post('/api/aprovacoes/solicitar', async (req, res) => {
+    if (!TRELLO_KEY || !TRELLO_TOKEN) {
+        return res.status(503).json({ ok: false, error: 'TRELLO_KEY/TRELLO_TOKEN não configurados no Render.' });
+    }
+    const {
+        tipo = 'Exceção Comercial',
+        cliente = '',
+        detalhe = '',
+        valorTabela = '',
+        valorProposto = '',
+        observacao = '',
+        origem = 'Painel 4G/5G'
+    } = req.body || {};
+
+    if (!cliente.trim() || !detalhe.trim()) {
+        return res.status(400).json({ ok: false, error: 'Cliente e detalhe do pedido são obrigatórios.' });
+    }
+
+    const titlePrefix = tipo.includes('Desconto') ? '💸' : tipo.includes('Prazo') ? '⏳' : tipo.includes('Pagamento') ? '💳' : '💼';
+    const cardName = `${titlePrefix} ${cliente.trim()} — ${detalhe.trim()}`.slice(0, 140);
+    const descLines = [
+        `**Tipo:** ${tipo}`,
+        `**Cliente:** ${cliente.trim()}`,
+        `**Pedido:** ${detalhe.trim()}`,
+        valorTabela ? `**Valor Tabela:** ${valorTabela}` : '',
+        valorProposto ? `**Valor Proposto:** ${valorProposto}` : '',
+        observacao ? `**Observação:** ${observacao}` : '',
+        `**Solicitante:** Gabriel Serpa`,
+        `**Origem:** ${origem}`,
+        `**Data/Hora:** ${new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}`
+    ].filter(Boolean).join('\n');
+
+    try {
+        const cardRes = await axios.post(
+            `https://api.trello.com/1/cards?key=${TRELLO_KEY}&token=${TRELLO_TOKEN}`,
+            {
+                idList: LIST_APROVACOES_ID,
+                name: cardName,
+                desc: descLines,
+                pos: 'top',
+                idLabels: [LABEL_PENDENTE_ID]
+            },
+            { timeout: 10000 }
+        );
+        const card = cardRes.data;
+
+        if (currentSock && waStatus === 'connected') {
+            const msg = `💼 *SOLICITAÇÃO DE APROVAÇÃO COMERCIAL*\n\n👤 *Cliente:* ${cliente.trim()}\n📌 *Tipo:* ${tipo}\n📝 *Pedido:* ${detalhe.trim()}\n🔗 *Trello:* ${card.shortUrl}\n\n🙋‍♂️ *Solicitante:* Gabriel Serpa\n⏳ *Status:* Aguardando retorno da Elizangela`;
+            await currentSock.sendMessage(GROUP_APROVACOES_JID, { text: msg }).catch(() => {});
+        }
+
+        return res.json({ ok: true, cardUrl: card.shortUrl, cardId: card.id });
+    } catch (err) {
+        return res.status(500).json({ ok: false, error: err.message });
+    }
+});
+
 app.post('/api/send', async (req, res) => {
     const authHeader = req.headers['x-api-secret'] || req.body?.secret;
     if (authHeader !== API_SECRET) {

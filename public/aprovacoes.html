@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Aprovações B2 | 4G/5G</title>
+  <link rel="manifest" href="/aprovacoes-manifest.json" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --card-2: #1a2540;
+      --border: #263455;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --green: #10b981;
+      --green-dark: #059669;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 48px;
+    }
+    .container { max-width: 680px; margin: 0 auto; padding: 16px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 16px;
+      background: linear-gradient(135deg, #16223d 0%, #0f172a 100%);
+      border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0b1120; font-weight: 900; font-size: 16px;
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 700; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35);
+      white-space: nowrap;
+    }
+    .status-pill.offline {
+      background: rgba(239, 68, 68, 0.14); color: #f87171; border-color: rgba(239, 68, 68, 0.35);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+    }
+    .label {
+      display: block; font-size: 12px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .04em; color: var(--muted); margin-bottom: 8px;
+    }
+    .grid-types { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    @media (min-width: 520px) { .grid-types { grid-template-columns: repeat(3, 1fr); } }
+    .pill-btn {
+      appearance: none; border: 1px solid var(--border); background: var(--card-2);
+      color: var(--text); padding: 11px 10px; border-radius: 11px; font-size: 13px;
+      font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      gap: 6px; transition: all .15s ease;
+    }
+    .pill-btn:hover { border-color: var(--amber); }
+    .pill-btn.active {
+      background: var(--amber-soft); border-color: var(--amber); color: #fcd34d;
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35);
+    }
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .chip {
+      border: 1px solid var(--border); background: #0f172a; color: #cbd5e1;
+      padding: 7px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .chip:hover, .chip.active {
+      background: rgba(59, 130, 246, 0.18); border-color: var(--blue); color: #93c5fd;
+    }
+    input, textarea {
+      width: 100%; background: #0b1120; border: 1px solid var(--border); color: var(--text);
+      border-radius: 11px; padding: 12px 13px; font-size: 15px; font-family: inherit;
+      outline: none; transition: border-color .15s ease;
+    }
+    input:focus, textarea:focus { border-color: var(--amber); }
+    textarea { resize: vertical; min-height: 70px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .calc-hint { margin-top: 6px; font-size: 12px; color: #fcd34d; min-height: 16px; }
+    .preview-box {
+      background: #08121e; border: 1px dashed #2c3e66; border-radius: 11px;
+      padding: 12px; font-size: 13px; white-space: pre-wrap; color: #e2e8f0;
+    }
+    .btn-send {
+      width: 100%; border: none; border-radius: 12px; padding: 15px 18px;
+      font-size: 16px; font-weight: 800; color: #ffffff;
+      background: linear-gradient(135deg, var(--green) 0%, var(--green-dark) 100%);
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+      margin-top: 12px; box-shadow: 0 8px 24px rgba(16, 185, 129, 0.25);
+    }
+    .btn-send:disabled { opacity: .6; cursor: not-allowed; }
+    .toast {
+      display: none; margin-top: 10px; padding: 11px 13px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    }
+    .toast.ok { display: block; background: rgba(16,185,129,0.16); border: 1px solid rgba(16,185,129,0.4); color: #6ee7b7; }
+    .toast.err { display: block; background: rgba(239,68,68,0.16); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; }
+    .history-item {
+      padding: 11px 12px; border-radius: 10px; background: #0f172a;
+      border: 1px solid var(--border); margin-bottom: 8px; font-size: 13px;
+    }
+    .history-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .badge-status { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .st-pending { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+    .st-approved { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .st-rejected { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+    .cmd-box {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px;
+      background: #080d1a; border: 1px solid var(--border); border-radius: 9px;
+      padding: 9px 11px; color: #cbd5e1; margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-badge">B2</div>
+        <div>
+          <h1>Aprovações B2 (4G/5G)</h1>
+          <p>Grupo: Aprovações Comerciais | Elizangela – B2</p>
+        </div>
+      </div>
+      <div id="botStatus" class="status-pill"><span class="dot"></span>Conectando...</div>
+    </header>
+
+    <div class="card">
+      <span class="label">1. O que você precisa aprovar?</span>
+      <div class="grid-types" id="typeGrid">
+        <button type="button" class="pill-btn active" data-type="Pedido de Desconto">💸 Desconto</button>
+        <button type="button" class="pill-btn" data-type="Extensão de Prazo">⏳ Estender Prazo</button>
+        <button type="button" class="pill-btn" data-type="Condição Especial de Pagamento">💳 Pagamento</button>
+        <button type="button" class="pill-btn" data-type="Brinde / Cortesia">🎁 Brinde</button>
+        <button type="button" class="pill-btn" data-type="Troca / Equipamento">🔧 Equipamento</button>
+        <button type="button" class="pill-btn" data-type="Exceção Comercial">📋 Outro</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="label">2. Cliente (toque em um recente ou digite)</span>
+      <div class="presets" id="recentClients"></div>
+      <input type="text" id="clienteInput" placeholder="Ex.: Geotemax Contenções / João Silva" autocomplete="off" />
+
+      <div style="height: 12px;"></div>
+      <span class="label">3. Atalhos rápidos (clique sem digitar)</span>
+      <div class="presets" id="quickPresets"></div>
+      <input type="text" id="detalheInput" placeholder="Ex.: 5% de desconto à vista ou +7 dias de validade" />
+
+      <div style="margin-top: 12px;">
+        <div class="row-2">
+          <div>
+            <span class="label" style="margin-bottom:4px;">Valor Tabela (opcional)</span>
+            <input type="text" id="valorTabelaInput" placeholder="R$ 13.740,46" inputmode="decimal" />
+          </div>
+          <div>
+            <span class="label" style="margin-bottom:4px;">Valor Pedido (opcional)</span>
+            <input type="text" id="valorPropostoInput" placeholder="R$ 13.000,00" inputmode="decimal" />
+          </div>
+        </div>
+        <div id="calcHint" class="calc-hint"></div>
+      </div>
+
+      <div style="margin-top: 10px;">
+        <span class="label" style="margin-bottom:4px;">Observação / Argumento (opcional)</span>
+        <textarea id="obsInput" placeholder="Ex.: Cliente fecha hoje se aprovar até as 17h"></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="label">Prévia da mensagem no grupo</span>
+      <div id="previewBox" class="preview-box"></div>
+      <button type="button" id="sendBtn" class="btn-send">🚀 Enviar para Elizangela no Grupo + Trello</button>
+      <div id="toast" class="toast"></div>
+    </div>
+
+    <div class="card">
+      <span class="label">Comandos rápidos pelo WhatsApp</span>
+      <div class="cmd-box">!desconto João Silva | 5% à vista<br>!prazo Geotemax | +7 dias<br>!pagamento Maria | entrada 30% + 10x</div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span class="label" style="margin:0;">Solicitações no Trello</span>
+        <button type="button" class="chip" id="refreshBtn">↻ Atualizar</button>
+      </div>
+      <div id="historyList"><p style="color:var(--muted); font-size:13px; margin:0;">Carregando...</p></div>
+    </div>
+  </div>
+
+  <script>
+    const PRESETS = {
+      'Pedido de Desconto': ['3% de desconto', '5% de desconto', '7% de desconto', '10% de desconto', 'Cobrir proposta concorrente'],
+      'Extensão de Prazo': ['Estender +3 dias', 'Estender +5 dias', 'Estender +7 dias', 'Estender +15 dias', 'Manter valor tabela antiga'],
+      'Condição Especial de Pagamento': ['12x sem juros no cartão', 'Entrada + parcelamento', 'Pagamento na instalação', 'Entrada reduzida'],
+      'Brinde / Cortesia': ['Adequação de padrão inclusa', 'Monitoramento / app cortesia', 'Estrutura reforçada sem custo'],
+      'Troca / Equipamento': ['Trocar inversor para 127V', 'Upgrade potência módulo', 'Troca de marca inversor'],
+      'Exceção Comercial': ['Prioridade de instalação', 'Atendimento especial', 'Ajuste escopo']
+    };
+
+    let selectedType = 'Pedido de Desconto';
+    const typeGrid = document.getElementById('typeGrid');
+    const quickPresets = document.getElementById('quickPresets');
+    const recentClientsEl = document.getElementById('recentClients');
+    const clienteInput = document.getElementById('clienteInput');
+    const detalheInput = document.getElementById('detalheInput');
+    const valorTabelaInput = document.getElementById('valorTabelaInput');
+    const valorPropostoInput = document.getElementById('valorPropostoInput');
+    const calcHint = document.getElementById('calcHint');
+    const obsInput = document.getElementById('obsInput');
+    const previewBox = document.getElementById('previewBox');
+    const sendBtn = document.getElementById('sendBtn');
+    const toast = document.getElementById('toast');
+
+    function parseBRL(str) {
+      if (!str) return NaN;
+      return parseFloat(String(str).replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.'));
+    }
+    function formatBRL(num) {
+      return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function updateCalc() {
+      const t = parseBRL(valorTabelaInput.value);
+      const p = parseBRL(valorPropostoInput.value);
+      if (!isNaN(t) && !isNaN(p) && t > 0 && p > 0) {
+        const diff = t - p;
+        const pct = (diff / t) * 100;
+        calcHint.textContent = diff >= 0
+          ? `Diferença: -${formatBRL(diff)} (${pct.toFixed(2).replace('.', ',')}% de desconto)`
+          : `Acréscimo: +${formatBRL(Math.abs(diff))}`;
+      } else {
+        calcHint.textContent = '';
+      }
+      renderPreview();
+    }
+
+    function renderPresets() {
+      quickPresets.innerHTML = '';
+      (PRESETS[selectedType] || []).forEach(txt => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip';
+        b.textContent = txt;
+        b.onclick = () => {
+          detalheInput.value = txt;
+          document.querySelectorAll('#quickPresets .chip').forEach(c => c.classList.remove('active'));
+          b.classList.add('active');
+          renderPreview();
+        };
+        quickPresets.appendChild(b);
+      });
+    }
+
+    function renderPreview() {
+      const cliente = clienteInput.value.trim() || '[Nome do Cliente]';
+      const detalhe = detalheInput.value.trim() || '[Detalhe do pedido]';
+      const vt = valorTabelaInput.value.trim();
+      const vp = valorPropostoInput.value.trim();
+      const obs = obsInput.value.trim();
+
+      const lines = [
+        `💼 *SOLICITAÇÃO DE APROVAÇÃO COMERCIAL*`,
+        ``,
+        `👤 *Cliente:* ${cliente}`,
+        `📌 *Tipo:* ${selectedType}`,
+        `📝 *Pedido:* ${detalhe}`
+      ];
+      if (vt || vp) {
+        const tNum = parseBRL(vt);
+        const pNum = parseBRL(vp);
+        let valLine = `💰 *Valores:* `;
+        if (vt && vp && !isNaN(tNum) && !isNaN(pNum) && tNum > 0) {
+          const pct = (((tNum - pNum) / tNum) * 100).toFixed(2).replace('.', ',');
+          valLine += `Tabela ${vt} ➔ *${vp}* (-${pct}%)`;
+        } else {
+          valLine += [vt ? `Tabela: ${vt}` : '', vp ? `Proposto: ${vp}` : ''].filter(Boolean).join(' | ');
+        }
+        lines.push(valLine);
+      }
+      if (obs) lines.push(`💬 *Obs.:* ${obs}`);
+      lines.push(``, `🙋‍♂️ *Solicitante:* Gabriel Serpa`, `⏳ *Status:* Aguardando retorno da Elizangela`);
+      previewBox.textContent = lines.join('\n');
+    }
+
+    typeGrid.querySelectorAll('.pill-btn').forEach(btn => {
+      btn.onclick = () => {
+        typeGrid.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedType = btn.dataset.type;
+        renderPresets();
+        renderPreview();
+      };
+    });
+
+    [clienteInput, detalheInput, obsInput].forEach(el => el.addEventListener('input', renderPreview));
+    [valorTabelaInput, valorPropostoInput].forEach(el => el.addEventListener('input', updateCalc));
+
+    function showToast(msg, ok) {
+      toast.className = 'toast ' + (ok ? 'ok' : 'err');
+      toast.textContent = msg;
+    }
+
+    async function loadStatusAndData() {
+      try {
+        const res = await fetch('/api/aprovacoes/init');
+        const data = await res.json();
+        const stEl = document.getElementById('botStatus');
+        if (data.trelloConfigured) {
+          stEl.className = 'status-pill';
+          stEl.innerHTML = data.whatsappConnected
+            ? '<span class="dot"></span>Nuvem + Zap Online'
+            : '<span class="dot"></span>4G/5G Online (Trello ➔ Zap)';
+        } else {
+          stEl.className = 'status-pill offline';
+          stEl.innerHTML = '<span class="dot"></span>Config. Trello pendente';
+        }
+
+        recentClientsEl.innerHTML = '';
+        (data.recentClients || []).slice(0, 8).forEach(name => {
+          const c = document.createElement('button');
+          c.type = 'button';
+          c.className = 'chip';
+          c.textContent = name;
+          c.onclick = () => { clienteInput.value = name; renderPreview(); };
+          recentClientsEl.appendChild(c);
+        });
+
+        const hEl = document.getElementById('historyList');
+        const items = data.history || [];
+        if (!items.length) {
+          hEl.innerHTML = '<p style="color:var(--muted); font-size:13px; margin:0;">Nenhuma solicitação enviada ainda.</p>';
+        } else {
+          hEl.innerHTML = items.map(it => {
+            const stClass = it.status === 'APROVADO' ? 'st-approved' : (it.status === 'NEGADO' ? 'st-rejected' : 'st-pending');
+            const stText = it.status === 'APROVADO' ? '✅ Aprovado' : (it.status === 'NEGADO' ? '❌ Negado' : '⏳ Aguardando');
+            const trelloHtml = it.cardUrl ? ` · <a href="${it.cardUrl}" target="_blank" style="color:#fcd34d;">Abrir Trello</a>` : '';
+            return `<div class="history-item">
+              <div class="history-top">
+                <strong>${it.name}</strong>
+                <span class="badge-status ${stClass}">${stText}</span>
+              </div>
+              <div style="color:var(--muted); font-size:12px;">${it.dateText || ''}${trelloHtml}</div>
+            </div>`;
+          }).join('');
+        }
+      } catch (e) {
+        const stEl = document.getElementById('botStatus');
+        stEl.className = 'status-pill offline';
+        stEl.innerHTML = '<span class="dot"></span>Erro conexão';
+      }
+    }
+
+    sendBtn.onclick = async () => {
+      const cliente = clienteInput.value.trim();
+      const detalhe = detalheInput.value.trim();
+      if (!cliente) return showToast('Informe o nome do cliente.', false);
+      if (!detalhe) return showToast('Informe ou escolha um atalho para o pedido.', false);
+
+      sendBtn.disabled = true;
+      sendBtn.textContent = '⏳ Enviando...';
+      toast.className = 'toast';
+
+      try {
+        const res = await fetch('/api/aprovacoes/solicitar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tipo: selectedType,
+            cliente,
+            detalhe,
+            valorTabela: valorTabelaInput.value.trim(),
+            valorProposto: valorPropostoInput.value.trim(),
+            observacao: obsInput.value.trim(),
+            origem: 'Painel 4G/5G'
+          })
+        });
+        const out = await res.json();
+        if (!res.ok || !out.ok) throw new Error(out.error || 'Falha ao enviar');
+        showToast('✅ Criado no Trello! O bot já está disparando no grupo Aprovações Comerciais | Elizangela – B2.', true);
+        clienteInput.value = '';
+        detalheInput.value = '';
+        valorTabelaInput.value = '';
+        valorPropostoInput.value = '';
+        obsInput.value = '';
+        updateCalc();
+        loadStatusAndData();
+      } catch (err) {
+        showToast('Erro: ' + err.message, false);
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = '🚀 Enviar para Elizangela no Grupo + Trello';
+      }
+    };
+
+    document.getElementById('refreshBtn').onclick = loadStatusAndData;
+    renderPresets();
+    renderPreview();
+    loadStatusAndData();
+    setInterval(loadStatusAndData, 15000);
+  </script>
+</body>
+</html>
